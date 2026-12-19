@@ -516,7 +516,12 @@
                     document.getElementById('price_min').value = data.price_min || "";
                     document.getElementById('price_max').value = data.price_max || "";
                     
-                    if (data.category_slug) {
+                    const savedById = data.category_id
+                        ? categoriesData.find(i => i.id === String(data.category_id)) : null;
+                    if (savedById) {
+                        selectedCategory = { id: savedById.id, slug: savedById.slug || "",
+                                             name: data.category_name || savedById.name };
+                    } else if (data.category_slug) {
                         selectedCategory = { slug: data.category_slug, name: data.category_name || "Категория" };
                     }
                     
@@ -1189,6 +1194,7 @@
                 price_min: Number(intPrice('price_min')),
                 price_max: Number(intPrice('price_max')),
                 category_slug: selectedCategory ? selectedCategory.slug : "",
+                category_id: selectedCategory ? selectedCategory.id : "",
                 category_name: selectedCategory ? selectedCategory.name : "",
                 location_slug: selectedLocations.length > 0 ? selectedLocations[0].slug : "",
                 // название нужно, чтобы отличить шесть «Других городов» друг от друга
@@ -1221,7 +1227,14 @@
                 if (data.query) document.getElementById('query').value = data.query;
                 if (data.price_min) document.getElementById('price_min').value = data.price_min;
                 if (data.price_max) document.getElementById('price_max').value = data.price_max;
-                if (data.category_slug) selectedCategory = { slug: data.category_slug, name: data.category_name || "" };
+                const draftById = data.category_id
+                    ? categoriesData.find(i => i.id === String(data.category_id)) : null;
+                if (draftById) {
+                    selectedCategory = { id: draftById.id, slug: draftById.slug || "",
+                                         name: data.category_name || draftById.name };
+                } else if (data.category_slug) {
+                    selectedCategory = { slug: data.category_slug, name: data.category_name || "" };
+                }
                 if (data.isLocSelected) isLocSelected = true;
                 if (data.location_slug) {
                     const rNode = findRegionBySlug(data.location_slug, data.location_name);
@@ -1319,7 +1332,8 @@
                 descriptions: (action === 'monitor') ? false : !!filterState.descriptions,
                 edit_id: currentEditId, // <--- ДОБАВЛЕНО ДЛЯ СОХРАНЕНИЯ ИЗМЕНЕНИЙ
                 query: document.getElementById('query').value || "",
-                category_slug: (section === 'main' && selectedCategory && selectedCategory.id !== 'all') ? selectedCategory.slug : "",
+                category_slug: (section === 'main' && selectedCategory && selectedCategory.id !== 'all') ? (selectedCategory.slug || "") : "",
+                category_id: (section === 'main' && selectedCategory && selectedCategory.id !== 'all') ? String(selectedCategory.id) : "",
                 category_name: (section === 'main' && selectedCategory && selectedCategory.id !== 'all') ? selectedCategory.name : (section === 'main' ? "Все категории" : ""),
                 location_ids: locIds,
                 location_slug: locSlug,

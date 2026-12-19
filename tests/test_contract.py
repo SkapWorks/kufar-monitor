@@ -77,7 +77,9 @@ def test_regions_match_bot_copy(regions):
 def test_categories_have_required_fields(categories):
     for c in categories:
         assert {"id", "name", "slug", "parent_id"} <= set(c), c
-        assert c["slug"].strip() == c["slug"] and c["slug"], c
+        assert c["slug"].strip() == c["slug"], c
+        # новые категории Kufar без слага выбираются по id (category_id)
+        assert c["slug"] or str(c["id"]).isdigit(), c
 
 
 def test_region_cities_reference_existing_regions(regions):
