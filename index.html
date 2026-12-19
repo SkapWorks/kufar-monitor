@@ -108,8 +108,8 @@
         .filter-toggle.selected .box { background-color: var(--btn_blue); border-color: var(--btn_blue); }
         .filter-toggle .box::after { content: ''; display: none; width: 6px; height: 11px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
         .filter-toggle.selected .box::after { display: block; }
-    .section-tabs { position: sticky; top: 0; z-index: 6; display: flex; gap: 4px;
-        background: var(--bg); padding: 8px 16px 0; margin: -16px -16px 14px;
+    .section-tabs { flex-shrink: 0; display: flex; gap: 4px;
+        background: var(--bg); padding: 8px 16px 0;
         border-bottom: 1px solid var(--border); }
     .section-tab { flex: 1; padding: 12px 4px; border: none; background: none; color: var(--hint);
         font-size: 13.5px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent;
@@ -125,13 +125,13 @@
 <body>
     <!-- ГЛАВНЫЙ ЭКРАН -->
     <div id="main-screen" class="screen active">
-        <div class="main-content">
-            <h1>Новый поиск</h1>
-            <div class="section-tabs">
+        <div class="section-tabs">
                 <button type="button" class="section-tab" id="tab-realty" data-sec="realty" onclick="setSection('realty')">🏠 Недвижимость</button>
                 <button type="button" class="section-tab on" id="tab-main" data-sec="main" onclick="setSection('main')">🛒 Главная</button>
                 <button type="button" class="section-tab" id="tab-auto" data-sec="auto" onclick="setSection('auto')">🚗 Авто</button>
             </div>
+        <div class="main-content">
+            <h1>Новый поиск</h1>
             <input type="text" id="query" class="search-input" placeholder="🔍 Поиск по названию" maxlength="120" oninput="updateMainDisplay(); saveDraft()">
             <div id="section-fields" class="section-fields" style="display:none;"></div>
             <div id="section-main-fields"></div>
