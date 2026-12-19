@@ -63,6 +63,15 @@
         .filter-row .arrow-right { color: var(--hint); font-size: 20px; margin-left: 6px; }
         .range-block { margin: 8px 0 4px; }
         .range-block .price-title { font-size: 15px; font-weight: 600; margin: 0 2px 8px; }
+        .range-block .price-inputs input { border: 1px solid var(--border); }
+        .accordion-content .range-block .price-inputs input { background-color: var(--bg); }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+        .currency-chips { display: flex; gap: 8px; margin: -6px 0 16px; }
+        .currency-chips .sec-chip { flex: 1; padding: 9px 6px; border: 1px solid var(--border);
+            border-radius: 10px; background: var(--card_bg); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+        .currency-chips .sec-chip.on { background: var(--green); border-color: var(--green); color: var(--btn_text); }
         .sec-main-row { margin: 0; }
         .picker-done { color: var(--green); font-weight: 700; }
         
@@ -108,10 +117,10 @@
         .filter-toggle.selected .box { background-color: var(--btn_blue); border-color: var(--btn_blue); }
         .filter-toggle .box::after { content: ''; display: none; width: 6px; height: 11px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
         .filter-toggle.selected .box::after { display: block; }
-    .section-tabs { flex-shrink: 0; display: flex; gap: 4px;
-        background: var(--bg); padding: 8px 16px 0;
+    .section-tabs { flex-shrink: 0; display: flex; gap: 6px;
+        background: var(--bg); padding: 8px 8px 0;
         border-bottom: 1px solid var(--border); }
-    .section-tab { flex: 1; padding: 12px 4px; border: none; background: none; color: var(--hint);
+    .section-tab { flex: 1; min-height: 52px; padding: 16px 4px 14px; border: none; background: none; color: var(--hint);
         font-size: 13.5px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent;
         border-radius: 10px 10px 0 0; white-space: nowrap; }
     .section-tab.on { color: var(--text); border-bottom-color: var(--green); background: var(--card_bg); }
@@ -150,10 +159,15 @@
             </div>
             
             <div class="price-block">
-                <div class="price-title">Цена (BYN)</div>
+                <div class="price-title" id="price-label">Цена (BYN)</div>
                 <div class="price-inputs">
                     <input type="number" id="price_min" placeholder="От" min="0" oninput="handlePriceInput()">
                     <input type="number" id="price_max" placeholder="До" min="0" oninput="handlePriceInput()">
+                </div>
+                <div class="currency-chips" id="currency-chips">
+                    <button type="button" class="sec-chip on" id="cur-byr" onclick="setCurrency('BYR')">BYN р.</button>
+                    <button type="button" class="sec-chip" id="cur-usd" onclick="setCurrency('USD')">USD $</button>
+                    <button type="button" class="sec-chip" id="cur-eur" onclick="setCurrency('EUR')">EUR €</button>
                 </div>
             </div>
 
@@ -207,41 +221,56 @@
             <h2 class="list-title">Как пользоваться</h2>
         </div>
         <div class="main-content">
-            <p class="help-lead">Ничего выбирать не обязательно. Напиши в «Поиск по названию», что ищешь, — этого хватает и для мониторинга, и для анализа по запросу.</p>
+            <p class="help-lead">Сверху три раздела: 🏠 Недвижимость (re.kufar.by), 🛒 Главная (весь kufar.by) и 🚗 Авто (auto.kufar.by). Выбери раздел и укажи, что ищешь, — или просто напиши запрос.</p>
 
             <div class="help-block">
-                <h3>📦 Категория</h3>
-                <p>Выбирать необязательно: без неё поиск идёт по всем категориям. Категория нужна только для кнопки «📊 Анализировать категорию» — без выбранной категории она неактивна.</p>
+                <h3>🛒 Главная</h3>
+                <p>Категории, запрос, локация, цена и фильтры — как в обычном поиске Kufar. Категорию и локацию выбирать необязательно: без категории поиск идёт по всем разделам.</p>
+            </div>
+
+            <div class="help-block">
+                <h3>🚗 Авто</h3>
+                <p>Лента auto.kufar.by: категория (легковые, запчасти, шины, мото…), марка, год, пробег, коробка, топливо, кузов, привод. На экране раздела — самое главное (категория, марка, год), остальное — в «⚙️ Выбрать фильтры». Можно анализировать и мониторить без текста запроса — по выбранным полям.</p>
+            </div>
+
+            <div class="help-block">
+                <h3>🏠 Недвижимость</h3>
+                <p>Лента re.kufar.by: покупка или долгосрочная аренда, категория (квартиры, комнаты, дома, участки…), комнаты, площадь, этаж, ремонт, материал стен, год постройки. На экране раздела — тип сделки, категория и комнаты, остальное — в «⚙️ Выбрать фильтры».</p>
             </div>
 
             <div class="help-block">
                 <h3>🔎 Нет нужной категории</h3>
-                <p>Если в списке нет категории, с которой ты работаешь, просто введи в «Поиск по названию», что ищешь. Анализ по категории в этом случае не получится — только по запросу, зато запрос работает по чему угодно.</p>
+                <p>Введи в «Поиск по названию», что ищешь: запрос работает по всей площадке, даже если категории нет в списке.</p>
             </div>
 
             <div class="help-block">
                 <h3>📍 Локация</h3>
-                <p>Выбирать необязательно: по умолчанию — вся Беларусь. Локация, цена и фильтры работают только для мониторинга. Анализ всегда считается по всей Беларуси и без фильтров.</p>
+                <p>Необязательно, по умолчанию — вся Беларусь. Локация, цена и фильтры применяются и к анализу, и к мониторингу.</p>
             </div>
 
             <div class="help-block">
                 <h3>🔍 Анализировать запрос</h3>
-                <p>Введи в «Поиск по названию» то, что хочешь проанализировать, и нажми эту кнопку. Без текста кнопка неактивна. Это узкий срез: только объявления, подходящие под запрос.</p>
+                <p>Анализ по введённому тексту с выбранными фильтрами и регионом. В разделах можно нажать и без текста — соберётся то, что отобрано полями раздела (например, Volkswagen Passat 2015–2018 гг.).</p>
             </div>
 
             <div class="help-block">
                 <h3>📊 Анализировать категорию</h3>
-                <p>Выбери конкретную категорию и нажми эту кнопку. Это широкий срез: вся категория целиком.</p>
+                <p>Широкий срез: выбранная категория целиком (на главной — из списка категорий, в разделах — по выбранным полям и фильтрам).</p>
             </div>
 
             <div class="help-block">
                 <h3>🔔 Мониторить</h3>
-                <p>Создаёт поиск, за которым бот следит сам: присылает новые объявления и изменения цены. Для мониторинга нужна категория или запрос — что-то одно.</p>
+                <p>Создаёт поиск, за которым бот следит сам: присылает новые объявления и изменения цены. На главной нужны категория или запрос; в разделах достаточно выбрать любой фильтр (марку, комнаты, год и т.п.) или ввести запрос.</p>
             </div>
 
             <div class="help-block">
                 <h3>⚙️ Фильтры и цена</h3>
-                <p>Цена от и до, «Бесплатно», «Возможен обмен» и остальные фильтры применяются к мониторингу. На анализ они не влияют.</p>
+                <p>Цена, «Бесплатно», «Возможен обмен», состояние, продавец, сортировка, доставка и остальные фильтры применяются и к мониторингу, и к анализу. В разделах частые поля лежат в «Основных фильтрах», редкие — в «Других фильтрах».</p>
+            </div>
+
+            <div class="help-block">
+                <h3>💱 Валюта</h3>
+                <p>Под ценой можно выбрать BYN, USD или EUR — Kufar принимает диапазон в выбранной валюте.</p>
             </div>
 
             <div class="help-block">
@@ -256,12 +285,12 @@
 
             <div class="help-block">
                 <h3>🌐 Где работает</h3>
-                <p>Приложение работает только с объявлениями на kufar.by. Разделы на отдельных поддоменах (auto.kufar.by и прочие) и недвижимость напрямую не поддерживаются — по ним пиши запрос в «Поиск по названию», и поиск пройдёт через главную страницу Kufar.</p>
+                <p>Главная kufar.by, Авто (auto.kufar.by) и Недвижимость (re.kufar.by). Путешествия не поддерживаются.</p>
             </div>
 
             <div class="help-block">
                 <h3>🔄 Kufar обновляется</h3>
-                <p>Kufar часто переносит и переименовывает разделы, поэтому некоторые категории и подкатегории могут временно не работать или сменить название. Если анализ по категории не запускается или показывает пусто — напиши запрос в «Поиск по названию».</p>
+                <p>Kufar часто переносит и переименовывает разделы, поэтому категории и фильтры иногда меняются. Если анализ не запускается или показывает пусто — попробуй запрос в строке поиска или другой раздел.</p>
             </div>
         </div>
     </div>
@@ -293,14 +322,10 @@
         <!-- ОСНОВНЫЕ АККОРДЕОНЫ -->
         <div class="filter-screen-content" id="filter-main-content">
 
-            <div class="accordion open" id="acc-section" style="display:none;">
-                <div class="accordion-header" onclick="toggleAccordion('acc-section')">Параметры раздела</div>
-                <div class="accordion-content" id="section-filter-list"></div>
-            </div>
-
             <div class="accordion open" id="acc-main">
                 <div class="accordion-header" onclick="toggleAccordion('acc-main')">Основные фильтры</div>
                 <div class="accordion-content">
+                    <div id="section-filter-main"></div>
                     
                     <div class="filter-toggle" id="tg-photo" onclick="toggleFilter('only_photo', 'tg-photo')">
                         <span>Только с фото</span> <div class="box"></div>
@@ -325,6 +350,7 @@
             <div class="accordion" id="acc-other">
                 <div class="accordion-header" onclick="toggleAccordion('acc-other')">Другие фильтры</div>
                 <div class="accordion-content">
+                    <div id="section-filter-other"></div>
                     <div class="filter-toggle" id="tg-dle" onclick="toggleFilter('kufar_delivery', 'tg-dle')">
                         <span>Куфар Доставка</span> <div class="box"></div>
                     </div>
@@ -372,6 +398,23 @@
         let section = 'main';          // main | auto | realty
         let sectionExtra = {};         // значения полей раздела (param -> строка/список)
         let sectionFilters = { auto: [], realty: [] };
+        let currency = 'BYR';          // BYR | USD | EUR — параметр cur Kufar
+        const CURRENCY_LABELS = { BYR: 'BYN', USD: 'USD', EUR: 'EUR' };
+
+        function setCurrency(cur) {
+            currency = (cur === 'USD' || cur === 'EUR') ? cur : 'BYR';
+            renderCurrency();
+            saveDraft();
+        }
+
+        function renderCurrency() {
+            const lab = document.getElementById('price-label');
+            if (lab) lab.innerText = 'Цена (' + CURRENCY_LABELS[currency] + ')';
+            ['BYR', 'USD', 'EUR'].forEach(c => {
+                const el = document.getElementById('cur-' + c.toLowerCase());
+                if (el) el.classList.toggle('on', c === currency);
+            });
+        }
 
         let filterState = { 
             isFree: false, 
@@ -443,6 +486,7 @@
             sectionFilters.realty = fr || [];
             loadStateFromUrl();
             setSection(section);
+            renderCurrency();
             updateMainDisplay();
         }).catch(e => { console.error('load', e); loadStateFromUrl(); updateMainDisplay(); });
 
@@ -466,6 +510,7 @@
                     const data = JSON.parse(jsonString);
                     if (data.section === 'auto' || data.section === 'realty') section = data.section;
                     if (data.extra && typeof data.extra === 'object') sectionExtra = Object.assign({}, data.extra);
+                    if (data.currency === 'USD' || data.currency === 'EUR') currency = data.currency;
                     
                     document.getElementById('query').value = data.query || "";
                     document.getElementById('price_min').value = data.price_min || "";
@@ -604,19 +649,21 @@
             return wrap;
         }
 
+        const SECTION_OTHER = { auto: ['crd'], realty: ['flrp', 'hst', 'yb'] };
+
         function renderSectionUI() {
             const mainBox = document.getElementById('section-main-fields');
-            const listBox = document.getElementById('section-filter-list');
-            const acc = document.getElementById('acc-section');
-            if (mainBox) { mainBox.innerHTML = ''; if (mainBox.children && mainBox.children.length) mainBox.children.length = 0; }
-            if (listBox) { listBox.innerHTML = ''; if (listBox.children && listBox.children.length) listBox.children.length = 0; }
-            if (section === 'main') {
-                if (acc) acc.style.display = 'none';
-                return;
-            }
-            if (acc) acc.style.display = '';
+            const listMain = document.getElementById('section-filter-main');
+            const listOther = document.getElementById('section-filter-other');
+            [mainBox, listMain, listOther].forEach(box => {
+                if (!box) return;
+                box.innerHTML = '';
+                if (box.children && box.children.length) box.children.length = 0;
+            });
+            if (section === 'main') return;
             const fields = sectionFilters[section] || [];
             const mainParams = SECTION_MAIN[section] || [];
+            const otherParams = SECTION_OTHER[section] || [];
             for (const param of mainParams) {
                 const f = fields.find(x => x.param === param);
                 if (!f) continue;
@@ -624,7 +671,8 @@
             }
             for (const f of fields) {
                 if (mainParams.includes(f.param)) continue;
-                if (listBox) listBox.appendChild(f.type === 'range' ? sectionRange(f) : sectionRow(f, false));
+                const target = otherParams.includes(f.param) ? listOther : listMain;
+                if (target) target.appendChild(f.type === 'range' ? sectionRange(f) : sectionRow(f, false));
             }
         }
 
@@ -1136,6 +1184,7 @@
             const state = {
                 query: document.getElementById('query').value,
                 section: section,
+                currency: currency,
                 extra: sectionExtra,
                 price_min: Number(intPrice('price_min')),
                 price_max: Number(intPrice('price_max')),
@@ -1168,6 +1217,7 @@
                 const data = JSON.parse(draftRaw);
                 if (data.section === 'auto' || data.section === 'realty') section = data.section;
                 if (data.extra && typeof data.extra === 'object') sectionExtra = Object.assign({}, data.extra);
+                if (data.currency === 'USD' || data.currency === 'EUR') currency = data.currency;
                 if (data.query) document.getElementById('query').value = data.query;
                 if (data.price_min) document.getElementById('price_min').value = data.price_min;
                 if (data.price_max) document.getElementById('price_max').value = data.price_max;
@@ -1265,6 +1315,7 @@
             const data = {
                 action: action,
                 section: section,
+                currency: currency,
                 descriptions: (action === 'monitor') ? false : !!filterState.descriptions,
                 edit_id: currentEditId, // <--- ДОБАВЛЕНО ДЛЯ СОХРАНЕНИЯ ИЗМЕНЕНИЙ
                 query: document.getElementById('query').value || "",
@@ -1330,6 +1381,8 @@
             currentEditId = null;
             section = 'main';
             sectionExtra = {};
+            currency = 'BYR';
+            renderCurrency();
             document.getElementById('query').value = '';
             document.getElementById('price_min').value = '';
             document.getElementById('price_max').value = '';

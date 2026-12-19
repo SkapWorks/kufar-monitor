@@ -436,6 +436,18 @@ const scenarios = {
              section: api.getSection(), extra: api.getExtra() };
   },
 
+  /** Валюта цены: USD/EUR дают currency в payload и cur уходят боту. */
+  async "currency-usd"() {
+    const { api, env } = boot(new Map(), { telegram: true, search: "" });
+    await settle();
+    api.set({ query: "iphone" });
+    api.el("price_min").value = "100";
+    api.el("price_max").value = "500";
+    api.fire("cur-usd", "onclick");
+    api.send("monitor");
+    return { payload: payload(env), label: api.el("price-label").innerText, bytes: bytes(env) };
+  },
+
   /** Черновик хранит раздел и extra и возвращает их после перезагрузки. */
   async "section-draft"() {
     const store = new Map();

@@ -243,3 +243,12 @@ def test_section_draft_restores_section(run_scenario):
     out = run_scenario("section-draft", "--search=")
     assert out["section"] == "auto"
     assert out["extra"].get("cbnd2") == "category_2010.mark_audi"
+
+
+def test_currency_usd_in_payload(run_scenario):
+    """Кнопка USD ставит currency=USD в payload и меняет подпись цены."""
+    out = run_scenario("currency-usd", "--search=")
+    p = out["payload"]
+    assert p.get("currency") == "USD", p.get("currency")
+    assert "USD" in out["label"], out["label"]
+    assert out["bytes"] < 4096
