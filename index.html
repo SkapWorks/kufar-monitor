@@ -154,11 +154,9 @@
                 <button id="scan-btn" class="save-btn" onclick="sendData('scan_query')" disabled>🔍 Анализировать запрос</button>
                 <button id="cat-btn" class="save-btn" onclick="sendData('scan_category')" disabled>📊 Анализировать категорию</button>
             </div>
-            <!-- Ветка scan_query/scan_category в handlers.py читает только query,
-                 category_* и descriptions: город, цена и флаги в анализ не попадают.
-                 Без оговорки пользователь думает, что платит за свой срез. -->
+            <!-- Ветка scan_query/scan_category в handlers.py строит адрес из тех же полей payload (регион, цена, флаги) — анализ идёт по выбранным фильтрам. -->
             <div id="analysis-note" style="font-size:12px; color:var(--hint); margin-top:8px; text-align:center;">
-                ⚠️ Анализ идёт по всей Беларуси и без фильтров — город и фильтры к анализу не применяются
+                ℹ️ Анализ идёт по выбранным в форме фильтрам и региону
             </div>
 
             <div style="font-size:12px; color:var(--hint); margin-top:8px; text-align:center;">
@@ -834,6 +832,7 @@
                 if (data.price_min) document.getElementById('price_min').value = data.price_min;
                 if (data.price_max) document.getElementById('price_max').value = data.price_max;
                 if (data.category_slug) selectedCategory = { slug: data.category_slug, name: data.category_name || "" };
+                if (data.isLocSelected) isLocSelected = true;
                 if (data.location_slug) {
                     const rNode = findRegionBySlug(data.location_slug, data.location_name);
                     if (rNode) selectedLocations = [{ id: rNode.id, name: rNode.name, slug: rNode.slug, isRegion: data.is_region, parentId: rNode.parent_id }];
@@ -876,6 +875,16 @@
             if (action === 'scan_query' && !document.getElementById('query').value.trim()) return;
             if (action === 'scan_category' && (!selectedCategory || selectedCategory.id === 'all')) return;
             if (!selectedCategory && !document.getElementById('query').value.trim()) return;
+            // инвертированный диапазон даёт «0 объявлений» вместо понятной ошибки
+            const pMinCheck = Number(intPrice('price_min')) || 0;
+            const pMaxCheck = Number(intPrice('price_max')) || 0;
+            if (pMinCheck > 0 && pMaxCheck > 0 && pMinCheck > pMaxCheck) {
+                const tgA = window.Telegram && window.Telegram.WebApp;
+                const msg = 'Цена «от» больше цены «до» — поправь диапазон';
+                if (tgA && typeof tgA.showAlert === 'function') tgA.showAlert(msg);
+                else alert(msg);
+                return;
+            }
 
             let locIds = [];
             let locSlug = "";
@@ -912,6 +921,7 @@
 
             const data = {
                 action: action,
+                section: "main",
                 descriptions: (action === 'monitor') ? false : !!filterState.descriptions,
                 edit_id: currentEditId, // <--- ДОБАВЛЕНО ДЛЯ СОХРАНЕНИЯ ИЗМЕНЕНИЙ
                 query: document.getElementById('query').value || "",

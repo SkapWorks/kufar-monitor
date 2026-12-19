@@ -113,30 +113,21 @@ def bottom_bar_with_scan_buttons(html):
     return html[start: html.index("<!-- ЭКРАН СПИСКОВ -->", start)]
 
 
-def test_analysis_note_states_location_and_filters_are_ignored(html, bot_handlers):
-    """Анализ не читает локацию и фильтры — экран обязан это сказать.
+def test_analysis_note_matches_reality(html, bot_handlers):
+    """Оговорка у кнопок анализа не должна врать про фильтры.
 
-    В handlers.py ветка scan_query/scan_category берёт из payload только query,
-    category_slug, category_name и descriptions, а scan_query.preview(query)
-    вообще не принимает ни город, ни цену, ни флаги. При этом форма отправляет
-    их с любой кнопкой и молча показывает выбранные «Минск» и «Только с фото»:
-    пользователь уверен, что фильтры учтены, и платит за чужой срез.
+    Раньше в аппе было написано, что анализ идёт «по всей Беларуси и без
+    фильтров». После появления _analysis_url это стало неправдой: анализ
+    строится по тем же полям payload (регион, цена, флаги), что и мониторинг.
     """
-    branch = scan_branch_body(bot_handlers)
-    read_in_analysis = payload_fields(branch)
-    assert read_in_analysis == {"query", "category_slug", "category_name", "descriptions"}, (
-        "ветка анализа изменилась — пересмотри подсказку про фильтры: "
-        f"{sorted(read_in_analysis)}"
-    )
-
     bar = bottom_bar_with_scan_buttons(html)
-    assert 'id="analysis-note"' in bar, (
-        "рядом с кнопками анализа нет оговорки, что локация и фильтры не учитываются"
-    )
+    assert 'id="analysis-note"' in bar, "рядом с кнопками анализа нет оговорки"
     note = re.search(r'id="analysis-note"[^>]*>(.*?)</div>', bar, re.S)
     assert note, "не разобрал текст оговорки"
     text = re.sub(r"<[^>]+>", "", note.group(1)).lower()
-    assert "беларус" in text and "фильтр" in text, text
+    assert "фильтр" in text and "регион" in text, text
+    assert "по всей беларуси" not in text and "не применяются" not in text, (
+        "оговорка снова утверждает, что фильтры в анализ не попадают")
 
 
 def test_payload_field_names_match_bot_the_same_way(sent_payload_keys, bot_handlers):
