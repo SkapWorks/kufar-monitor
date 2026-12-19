@@ -100,6 +100,19 @@
         .filter-toggle.selected .box { background-color: var(--btn_blue); border-color: var(--btn_blue); }
         .filter-toggle .box::after { content: ''; display: none; width: 6px; height: 11px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
         .filter-toggle.selected .box::after { display: block; }
+    .section-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .section-tab { flex: 1; padding: 9px 4px; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .section-tab.on { background: var(--btn_blue, #2a6ff5); border-color: var(--btn_blue, #2a6ff5); color: #fff; }
+    .section-fields { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .sec-field { display: flex; flex-direction: column; gap: 4px; }
+    .sec-label { font-size: 13px; color: var(--hint); }
+    .sec-select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+        background: var(--panel); color: var(--text); font-size: 14px; }
+    .sec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sec-chip { padding: 7px 10px; border-radius: 16px; border: 1px solid var(--line);
+        background: var(--panel); color: var(--text); font-size: 13px; cursor: pointer; }
+    .sec-chip.on { background: var(--btn_blue, #2a6ff5); border-color: var(--btn_blue, #2a6ff5); color: #fff; }
     </style>
 </head>
 <body>
@@ -107,9 +120,15 @@
     <div id="main-screen" class="screen active">
         <div class="main-content">
             <h1>Новый поиск</h1>
+            <div class="section-tabs">
+                <button type="button" class="section-tab on" id="tab-main" data-sec="main" onclick="setSection('main')">Главная</button>
+                <button type="button" class="section-tab" id="tab-auto" data-sec="auto" onclick="setSection('auto')">🚗 Авто</button>
+                <button type="button" class="section-tab" id="tab-realty" data-sec="realty" onclick="setSection('realty')">🏠 Недвижимость</button>
+            </div>
             <input type="text" id="query" class="search-input" placeholder="🔍 Поиск по названию" maxlength="120" oninput="updateMainDisplay(); saveDraft()">
+            <div id="section-fields" class="section-fields" style="display:none;"></div>
             
-            <div class="menu-item" onclick="openList('category')">
+            <div class="menu-item" id="category-item" onclick="openList('category')">
                 <div class="main-text" id="display-category">📦 Выбрать категорию</div>
                 <div class="arrow-right">›</div>
             </div>
@@ -264,6 +283,9 @@
         let currentRenderParentId = "0";
         let isLocSelected = false;
         let currentEditId = null;
+        let section = 'main';          // main | auto | realty
+        let sectionExtra = {};         // значения полей раздела (param -> строка/список)
+        let sectionFilters = { auto: [], realty: [] };
 
         let filterState = { 
             isFree: false, 
@@ -326,9 +348,17 @@
             return fetch('regions.json').then(r => r.json());
         }).then(rdata => {
             regionsData = rdata;
+            return Promise.all([
+                fetch('filters_auto.json').then(r => r.json()),
+                fetch('filters_re.json').then(r => r.json()),
+            ]);
+        }).then(([fa, fr]) => {
+            sectionFilters.auto = fa || [];
+            sectionFilters.realty = fr || [];
             loadStateFromUrl();
+            setSection(section);
             updateMainDisplay();
-        });
+        }).catch(e => { console.error('load', e); loadStateFromUrl(); updateMainDisplay(); });
 
         function loadStateFromUrl() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -348,6 +378,8 @@
                     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
                     const jsonString = new TextDecoder().decode(bytes);
                     const data = JSON.parse(jsonString);
+                    if (data.section === 'auto' || data.section === 'realty') section = data.section;
+                    if (data.extra && typeof data.extra === 'object') sectionExtra = Object.assign({}, data.extra);
                     
                     document.getElementById('query').value = data.query || "";
                     document.getElementById('price_min').value = data.price_min || "";
@@ -402,6 +434,124 @@
             document.getElementById(id).classList.add('active');
         }
 
+        // ── Разделы Авто / Недвижимость ───────────────────────
+        function sectionLabel() {
+            if (section === 'auto') return 'Авто';
+            if (section === 'realty') return 'Недвижимость';
+            return '';
+        }
+
+        function setExtra(param, value) {
+            if (value === '' || value === undefined || value === null) delete sectionExtra[param];
+            else sectionExtra[param] = String(value);
+            saveDraft();
+            updateMainDisplay();
+        }
+
+        function setSection(sec) {
+            section = (sec === 'auto' || sec === 'realty') ? sec : 'main';
+            document.querySelectorAll('.section-tab').forEach(b => b.classList.toggle('on', b.dataset && b.dataset.sec === section));
+            const catItem = document.getElementById('category-item');
+            if (catItem) catItem.style.display = section === 'main' ? '' : 'none';
+            const box = document.getElementById('section-fields');
+            if (box) box.style.display = section === 'main' ? 'none' : '';
+            renderSectionFields();
+            updateMainDisplay();
+            saveDraft();
+        }
+
+        function renderSectionFields() {
+            const box = document.getElementById('section-fields');
+            if (!box) return;
+            if (box.children && box.children.length) box.children.length = 0;
+            box.innerHTML = '';
+            if (section === 'main') return;
+            for (const f of (sectionFilters[section] || [])) {
+                const wrap = document.createElement('div');
+                wrap.className = 'sec-field';
+                const lab = document.createElement('div');
+                lab.className = 'sec-label';
+                lab.textContent = f.label;
+                wrap.appendChild(lab);
+                if (f.type === 'range') {
+                    const inp = document.createElement('div');
+                    inp.className = 'price-inputs';
+                    const from = document.createElement('input');
+                    from.type = 'number'; from.placeholder = 'от'; from.min = f.min; from.max = f.max; from.step = f.step || 1;
+                    const to = document.createElement('input');
+                    to.type = 'number'; to.placeholder = 'до'; to.min = f.min; to.max = f.max; to.step = f.step || 1;
+                    from.value = sectionExtra[f.param + '_from'] || '';
+                    to.value = sectionExtra[f.param + '_to'] || '';
+                    from.oninput = () => setExtra(f.param + '_from', from.value);
+                    to.oninput = () => setExtra(f.param + '_to', to.value);
+                    inp.appendChild(from); inp.appendChild(to);
+                    wrap.appendChild(inp);
+                } else if (f.type === 'multi') {
+                    const chips = document.createElement('div');
+                    chips.className = 'sec-chips';
+                    const cur = (sectionExtra[f.param] || '').split(',').filter(Boolean);
+                    for (const [val, text] of (f.values || [])) {
+                        const chip = document.createElement('button');
+                        chip.type = 'button';
+                        chip.className = 'sec-chip' + (cur.includes(val) ? ' on' : '');
+                        chip.textContent = text;
+                        chip.onclick = () => {
+                            let vals = (sectionExtra[f.param] || '').split(',').filter(Boolean);
+                            if (vals.includes(val)) vals = vals.filter(x => x !== val); else vals.push(val);
+                            setExtra(f.param, vals.join(','));
+                            chip.classList.toggle('on', vals.includes(val));
+                        };
+                        chips.appendChild(chip);
+                    }
+                    wrap.appendChild(chips);
+                } else {
+                    const sel = document.createElement('select');
+                    sel.className = 'sec-select';
+                    const empty = document.createElement('option');
+                    empty.value = ''; empty.textContent = '— не важно —';
+                    sel.appendChild(empty);
+                    for (const [val, text] of (f.values || [])) {
+                        const o = document.createElement('option');
+                        o.value = val; o.textContent = text;
+                        sel.appendChild(o);
+                    }
+                    if (sectionExtra[f.param]) sel.value = sectionExtra[f.param];
+                    sel.onchange = () => setExtra(f.param, sel.value);
+                    wrap.appendChild(sel);
+                }
+                box.appendChild(wrap);
+            }
+        }
+
+        function buildSectionExtra() {
+            const extra = {};
+            if (section === 'main') return extra;
+            for (const f of (sectionFilters[section] || [])) {
+                if (f.type === 'range') {
+                    const lo = Number(sectionExtra[f.param + '_from'] || 0) || 0;
+                    const hi = Number(sectionExtra[f.param + '_to'] || 0) || 0;
+                    if (lo > 0 || hi > 0) {
+                        const loVal = lo > 0 ? lo : (f.min || 0);
+                        const hiVal = hi > 0 ? hi : (f.max || 9999999);
+                        extra[f.param] = 'r:' + loVal + ',' + hiVal;
+                    }
+                } else if (sectionExtra[f.param]) {
+                    extra[f.param] = sectionExtra[f.param];
+                }
+            }
+            return extra;
+        }
+
+        function sectionCategoryName(extra) {
+            const catField = (sectionFilters[section] || []).find(f => f.param === 'cat');
+            if (catField && catField.values && catField.values.length) {
+                const chosen = extra.cat || catField.values[0][0];
+                const opt = catField.values.find(([v]) => v === chosen);
+                if (opt) return opt[1];
+            }
+            return sectionLabel();
+        }
+
         function updateMainDisplay() {
             const displayCat = document.getElementById('display-category');
             const saveBtn = document.getElementById('save-btn');
@@ -412,7 +562,7 @@
             const catBtn = document.getElementById('cat-btn');
             const hasCategory = selectedCategory && selectedCategory.id !== 'all';
 
-            if ((selectedCategory === null || selectedCategory.id === 'all') && !queryText) {
+            if (!hasCategory && !queryText && section === 'main') {
                 displayCat.innerText = "📦 Выбрать категорию";
                 saveBtn.disabled = true;
             } else {
@@ -420,9 +570,10 @@
                 saveBtn.disabled = false;
             }
 
-            // анализ по запросу требует текста, анализ категории — выбранной категории
-            if (scanBtn) scanBtn.disabled = !queryText;
-            if (catBtn) catBtn.disabled = !hasCategory;
+            // анализ по запросу требует текста, анализ категории — выбранной категории;
+            // в разделах Авто/Недвижимость категория задаётся полем extra
+            if (scanBtn) scanBtn.disabled = section === 'main' ? !queryText : false;
+            if (catBtn) catBtn.disabled = section === 'main' ? !hasCategory : false;
 
             const displayLoc = document.getElementById('display-location');
             if (!isLocSelected) {
@@ -799,6 +950,8 @@
         function saveDraft() {
             const state = {
                 query: document.getElementById('query').value,
+                section: section,
+                extra: sectionExtra,
                 price_min: Number(intPrice('price_min')),
                 price_max: Number(intPrice('price_max')),
                 category_slug: selectedCategory ? selectedCategory.slug : "",
@@ -828,6 +981,8 @@
             if (!draftRaw) return;
             try {
                 const data = JSON.parse(draftRaw);
+                if (data.section === 'auto' || data.section === 'realty') section = data.section;
+                if (data.extra && typeof data.extra === 'object') sectionExtra = Object.assign({}, data.extra);
                 if (data.query) document.getElementById('query').value = data.query;
                 if (data.price_min) document.getElementById('price_min').value = data.price_min;
                 if (data.price_max) document.getElementById('price_max').value = data.price_max;
@@ -872,9 +1027,12 @@
 
         function sendData(action) {
             action = action || 'monitor';
-            if (action === 'scan_query' && !document.getElementById('query').value.trim()) return;
-            if (action === 'scan_category' && (!selectedCategory || selectedCategory.id === 'all')) return;
-            if (!selectedCategory && !document.getElementById('query').value.trim()) return;
+            const isSection = section !== 'main';
+            if (!isSection) {
+                if (action === 'scan_query' && !document.getElementById('query').value.trim()) return;
+                if (action === 'scan_category' && (!selectedCategory || selectedCategory.id === 'all')) return;
+                if (!selectedCategory && !document.getElementById('query').value.trim()) return;
+            }
             // инвертированный диапазон даёт «0 объявлений» вместо понятной ошибки
             const pMinCheck = Number(intPrice('price_min')) || 0;
             const pMaxCheck = Number(intPrice('price_max')) || 0;
@@ -921,12 +1079,12 @@
 
             const data = {
                 action: action,
-                section: "main",
+                section: section,
                 descriptions: (action === 'monitor') ? false : !!filterState.descriptions,
                 edit_id: currentEditId, // <--- ДОБАВЛЕНО ДЛЯ СОХРАНЕНИЯ ИЗМЕНЕНИЙ
                 query: document.getElementById('query').value || "",
-                category_slug: (selectedCategory && selectedCategory.id !== 'all') ? selectedCategory.slug : "",
-                category_name: (selectedCategory && selectedCategory.id !== 'all') ? selectedCategory.name : "Все категории",
+                category_slug: (section === 'main' && selectedCategory && selectedCategory.id !== 'all') ? selectedCategory.slug : "",
+                category_name: (section === 'main' && selectedCategory && selectedCategory.id !== 'all') ? selectedCategory.name : (section === 'main' ? "Все категории" : ""),
                 location_ids: locIds,
                 location_slug: locSlug,
                 location_name: locName,
@@ -947,6 +1105,13 @@
                 kufar_payment: filterState.kufar_payment,
                 kufar_installment: filterState.kufar_installment
             };
+            if (isSection) {
+                const extra = buildSectionExtra();
+                data.extra = extra;
+                data.category_slug = "";
+                data.category_name = sectionCategoryName(extra);
+                if (section === 'realty') data.type = (extra.typ === 'let') ? 'let' : 'sell';
+            }
             // Telegram принимает не больше 4096 байт — проверяем до отправки.
             const payload = JSON.stringify(data);
             const payloadBytes = new TextEncoder().encode(payload).length;
@@ -978,6 +1143,8 @@
 
         function resetAll() {
             currentEditId = null;
+            section = 'main';
+            sectionExtra = {};
             document.getElementById('query').value = '';
             document.getElementById('price_min').value = '';
             document.getElementById('price_max').value = '';

@@ -211,3 +211,35 @@ def test_core_behaviors(run_scenario):
 
     assert out["cyrillic"]["sent"] == 1
     assert out["cyrillic"]["bytes"] > out["cyrillic"]["chars"], "кириллица не 2 байта на символ"
+
+
+
+def test_section_auto_payload(run_scenario):
+    """Раздел «Авто»: section=auto и extra с маркой/годом, payload в лимите."""
+    out = run_scenario("section-auto", "--search=")
+    assert out["sent"] == 1, out
+    p = out["payload"]
+    assert p.get("section") == "auto"
+    assert p["extra"]["cbnd2"] == "category_2010.mark_volkswagen"
+    assert p["extra"]["rgd"] == "r:2015,2018"
+    assert p["extra"]["crg"] == "1"
+    assert out["bytes"] < 4096
+
+
+def test_section_realty_rent(run_scenario):
+    """Раздел «Недвижимость»: аренда (typ=let), комнаты, категория в extra."""
+    out = run_scenario("section-realty", "--search=")
+    assert out["sent"] == 1, out
+    p = out["payload"]
+    assert p["section"] == "realty"
+    assert p["type"] == "let"
+    assert p["extra"]["cat"] == "1010"
+    assert p["extra"]["rms"] == "2"
+    assert out["bytes"] < 4096
+
+
+def test_section_draft_restores_section(run_scenario):
+    """Черновик хранит раздел и extra — после перезагрузки форма та же."""
+    out = run_scenario("section-draft", "--search=")
+    assert out["section"] == "auto"
+    assert out["extra"].get("cbnd2") == "category_2010.mark_audi"

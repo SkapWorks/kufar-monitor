@@ -25,6 +25,8 @@ const html = fs.readFileSync(path.join(htmlDir, "index.html"), "utf8");
 const files = {
   "categories.json": JSON.parse(fs.readFileSync(path.join(htmlDir, "categories.json"), "utf8")),
   "regions.json": JSON.parse(fs.readFileSync(path.join(htmlDir, "regions.json"), "utf8")),
+  "filters_auto.json": JSON.parse(fs.readFileSync(path.join(htmlDir, "filters_auto.json"), "utf8")),
+  "filters_re.json": JSON.parse(fs.readFileSync(path.join(htmlDir, "filters_re.json"), "utf8")),
 };
 
 // --- фейковый DOM -----------------------------------------------------------
@@ -52,6 +54,7 @@ function makeEl(id) {
       },
     },
     appendChild(c) { this.children.push(c); return c; },
+    append(...cs) { cs.forEach((c) => this.children.push(c)); },
     setAttribute(k, v) { this.attrs[k] = v; },
     getAttribute(k) { return this.attrs[k] === undefined ? null : this.attrs[k]; },
   };
@@ -132,13 +135,19 @@ function boot(store, opts) {
   resetState: function () { return resetAll(); },
   saveDraft: function () { return saveDraft(); },
   toggleDescriptions: function () { return toggleDescriptions(); },
+  setSection: function (s) { return setSection(s); },
+  setExtra: function (k, v) { return setExtra(k, v); },
+  getSection: function () { return section; },
+  getExtra: function () { return sectionExtra; },
   state: function () {
     return {
       selectedCategory: selectedCategory,
       selectedLocations: selectedLocations,
       isLocSelected: isLocSelected,
       currentEditId: currentEditId,
-      filterState: filterState
+      filterState: filterState,
+      section: section,
+      sectionExtra: sectionExtra
     };
   },
   set: function (o) {
@@ -396,6 +405,47 @@ const scenarios = {
       out.worstCase = { sent: env.sent.length, bytes: bytes(env), cities: cities.length, alerts: env.alerts };
     }
     return out;
+  },
+
+  /** Раздел «Авто»: section=auto, extra с маркой/годом, актуальный URL уйдёт боту. */
+  async "section-auto"() {
+    const { api, env } = boot(new Map(), { telegram: true, search: "" });
+    await settle();
+    api.setSection("auto");
+    api.setExtra("cbnd2", "category_2010.mark_volkswagen");
+    api.setExtra("rgd_from", "2015");
+    api.setExtra("rgd_to", "2018");
+    api.setExtra("crg", "1");
+    api.send("monitor");
+    const p = payload(env);
+    return { sent: env.sent.length, payload: p, bytes: bytes(env),
+             section: api.getSection(), extra: api.getExtra() };
+  },
+
+  /** Раздел «Недвижимость»: typ=let (аренда), комнаты, категория в extra. */
+  async "section-realty"() {
+    const { api, env } = boot(new Map(), { telegram: true, search: "" });
+    await settle();
+    api.setSection("realty");
+    api.setExtra("typ", "let");
+    api.setExtra("cat", "1010");
+    api.setExtra("rms", "2");
+    api.send("scan_query");
+    const p = payload(env);
+    return { sent: env.sent.length, payload: p, bytes: bytes(env),
+             section: api.getSection(), extra: api.getExtra() };
+  },
+
+  /** Черновик хранит раздел и extra и возвращает их после перезагрузки. */
+  async "section-draft"() {
+    const store = new Map();
+    const a = boot(store, { telegram: true, search: "" });
+    await settle();
+    a.api.setSection("auto");
+    a.api.setExtra("cbnd2", "category_2010.mark_audi");
+    const b = boot(store, { telegram: true, search: "" });
+    await settle();
+    return { section: b.api.getSection(), extra: b.api.getExtra() };
   },
 };
 
