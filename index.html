@@ -7,13 +7,13 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg: var(--tg-theme-bg-color, #17212b);
-            --text: var(--tg-theme-text-color, #ffffff);
-            --hint: var(--tg-theme-hint-color, #708499);
-            --btn_blue: #2481cc; 
-            --btn_text: #ffffff;
-            --card_bg: var(--tg-theme-secondary-bg-color, #232e3c);
-            --border: var(--tg-theme-section-separator-color, #2f3b4a);
+            --bg: #12151b;
+            --text: #eef1f6;
+            --hint: #8d97a8;
+            --btn_blue: #34c759;
+            --btn_text: #06130a;
+            --card_bg: #1b2029;
+            --border: #2a313d;
             --green: #34c759;
         }
         html, body { margin: 0; padding: 0; height: 100%; height: 100dvh; overflow: hidden; background-color: var(--bg); }
@@ -56,7 +56,15 @@
            перекрывала «Выбрать фильтры». */
         .bottom-btn { position: sticky; bottom: 0; left: 0; right: 0; padding: 12px 16px; background-color: var(--bg); border-top: 1px solid var(--border); box-sizing: border-box; flex-shrink: 0; }
         .save-btn { width: 100%; padding: 16px; background-color: var(--btn_blue); color: var(--btn_text); border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s; }
-        .save-btn:disabled { background-color: #2f3b4a; color: #708499; cursor: not-allowed; opacity: 0.7; }
+        .save-btn:disabled { background-color: #242b36; color: #6c7787; cursor: not-allowed; opacity: 1; }
+        .save-btn.alt { background: transparent; border: 1px solid var(--green); color: var(--green); }
+        .save-btn.alt:disabled { background: transparent; border-color: var(--border); color: #6c7787; }
+        .filter-row .val { max-width: 62%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .filter-row .arrow-right { color: var(--hint); font-size: 20px; margin-left: 6px; }
+        .range-block { margin: 8px 0 4px; }
+        .range-block .price-title { font-size: 15px; font-weight: 600; margin: 0 2px 8px; }
+        .sec-main-row { margin: 0; }
+        .picker-done { color: var(--green); font-weight: 700; }
         
         .header { display: flex; align-items: center; padding: 16px; border-bottom: 1px solid var(--border); }
         .back-btn { font-size: 36px; font-weight: 900; line-height: 1; padding-right: 16px; color: var(--btn_blue); cursor: pointer; user-select: none; margin-top: -4px; }
@@ -100,19 +108,14 @@
         .filter-toggle.selected .box { background-color: var(--btn_blue); border-color: var(--btn_blue); }
         .filter-toggle .box::after { content: ''; display: none; width: 6px; height: 11px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-bottom: 2px; }
         .filter-toggle.selected .box::after { display: block; }
-    .section-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-    .section-tab { flex: 1; padding: 9px 4px; border: 1px solid var(--line); border-radius: 10px;
-        background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .section-tab.on { background: var(--btn_blue, #2a6ff5); border-color: var(--btn_blue, #2a6ff5); color: #fff; }
-    .section-fields { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .sec-field { display: flex; flex-direction: column; gap: 4px; }
-    .sec-label { font-size: 13px; color: var(--hint); }
-    .sec-select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
-        background: var(--panel); color: var(--text); font-size: 14px; }
-    .sec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .sec-chip { padding: 7px 10px; border-radius: 16px; border: 1px solid var(--line);
-        background: var(--panel); color: var(--text); font-size: 13px; cursor: pointer; }
-    .sec-chip.on { background: var(--btn_blue, #2a6ff5); border-color: var(--btn_blue, #2a6ff5); color: #fff; }
+    .section-tabs { position: sticky; top: 0; z-index: 6; display: flex; gap: 4px;
+        background: var(--bg); padding: 8px 16px 0; margin: -16px -16px 14px;
+        border-bottom: 1px solid var(--border); }
+    .section-tab { flex: 1; padding: 12px 6px; border: none; background: none; color: var(--hint);
+        font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent;
+        border-radius: 10px 10px 0 0; }
+    .section-tab.on { color: var(--text); border-bottom-color: var(--green); background: var(--card_bg); }
+    .section-fields { display: none; }
         .help-block { margin-bottom: 20px; }
         .help-block h3 { font-size: 16px; margin: 0 0 6px; color: var(--text); }
         .help-block p { font-size: 14px; line-height: 1.5; margin: 0; color: var(--hint); }
@@ -131,7 +134,8 @@
             </div>
             <input type="text" id="query" class="search-input" placeholder="🔍 Поиск по названию" maxlength="120" oninput="updateMainDisplay(); saveDraft()">
             <div id="section-fields" class="section-fields" style="display:none;"></div>
-            <div style="font-size:12px; color:var(--hint); margin-top:6px;">
+            <div id="section-main-fields"></div>
+            <div id="hint-optional" style="font-size:12px; color:var(--hint); margin-top:6px;">
                 Категорию и локацию выбирать необязательно — просто напиши, что ищешь
             </div>
             
@@ -182,8 +186,8 @@
         <div class="bottom-btn">
             <button id="save-btn" class="save-btn" onclick="sendData('monitor')" disabled>🔔 Мониторить</button>
             <div style="display:flex; gap:10px; margin-top:10px;">
-                <button id="scan-btn" class="save-btn" onclick="sendData('scan_query')" disabled>🔍 Анализировать запрос</button>
-                <button id="cat-btn" class="save-btn" onclick="sendData('scan_category')" disabled>📊 Анализировать категорию</button>
+                <button id="scan-btn" class="save-btn alt" onclick="sendData('scan_query')" disabled>🔍 Анализировать запрос</button>
+                <button id="cat-btn" class="save-btn alt" onclick="sendData('scan_category')" disabled>📊 Анализировать категорию</button>
             </div>
             <!-- Ветка scan_query/scan_category в handlers.py строит адрес из тех же полей payload (регион, цена, флаги) — анализ идёт по выбранным фильтрам. -->
             <div id="analysis-note" style="font-size:12px; color:var(--hint); margin-top:8px; text-align:center;">
@@ -288,7 +292,12 @@
 
         <!-- ОСНОВНЫЕ АККОРДЕОНЫ -->
         <div class="filter-screen-content" id="filter-main-content">
-            
+
+            <div class="accordion open" id="acc-section" style="display:none;">
+                <div class="accordion-header" onclick="toggleAccordion('acc-section')">Параметры раздела</div>
+                <div class="accordion-content" id="section-filter-list"></div>
+            </div>
+
             <div class="accordion open" id="acc-main">
                 <div class="accordion-header" onclick="toggleAccordion('acc-main')">Основные фильтры</div>
                 <div class="accordion-content">
@@ -337,7 +346,7 @@
     <!-- ЭКРАН ОПЦИЙ -->
     <div id="option-screen" class="screen">
         <div class="header">
-            <div class="back-btn" onclick="showScreen('filters-screen')">←</div>
+            <div class="back-btn" onclick="optionBack()">←</div>
             <h2 id="option-title" class="list-title">Выбор</h2>
         </div>
         <div class="list-container" id="option-list"></div>
@@ -525,79 +534,169 @@
             updateMainDisplay();
         }
 
+        // На главном экране раздела — только самое главное (как на av.by),
+        // остальные фильтры — внутри «Выбрать фильтры»
+        const SECTION_MAIN = { auto: ['cat', 'cbnd2', 'rgd'], realty: ['typ', 'cat', 'rms'] };
+        let optionBackScreen = 'filters-screen';
+
+        function optionBack() {
+            showScreen(optionBackScreen || 'filters-screen');
+        }
+
+        function sectionFieldValue(f) {
+            if (f.type === 'range') {
+                const lo = sectionExtra[f.param + '_from'] || '';
+                const hi = sectionExtra[f.param + '_to'] || '';
+                if (!lo && !hi) return 'Не важно';
+                return (lo || '…') + '–' + (hi || '…');
+            }
+            if (f.type === 'multi') {
+                const vals = (sectionExtra[f.param] || '').split(',').filter(Boolean);
+                if (!vals.length) return 'Не важно';
+                return (f.values || []).filter(([v]) => vals.includes(v)).map(([, t]) => t).join(', ');
+            }
+            const val = sectionExtra[f.param];
+            if (!val) {
+                if (f.param === 'cat' && f.values && f.values.length) return f.values[0][1];
+                return 'Не важно';
+            }
+            const opt = (f.values || []).find(([v]) => v === val);
+            return opt ? opt[1] : val;
+        }
+
+        function sectionRow(f, onMain) {
+            const row = document.createElement('div');
+            row.className = 'filter-row' + (onMain ? ' sec-main-row' : '');
+            const name = document.createElement('span');
+            name.textContent = f.label;
+            const val = document.createElement('span');
+            val.className = 'val';
+            val.textContent = sectionFieldValue(f);
+            const arrow = document.createElement('span');
+            arrow.className = 'arrow-right';
+            arrow.textContent = '›';
+            row.appendChild(name);
+            row.appendChild(val);
+            row.appendChild(arrow);
+            row.onclick = () => openSectionPicker(f.param, onMain ? 'main-screen' : 'filters-screen');
+            return row;
+        }
+
+        function sectionRange(f) {
+            const wrap = document.createElement('div');
+            wrap.className = 'range-block';
+            const lab = document.createElement('div');
+            lab.className = 'price-title';
+            lab.textContent = f.label;
+            wrap.appendChild(lab);
+            const inp = document.createElement('div');
+            inp.className = 'price-inputs';
+            const from = document.createElement('input');
+            from.type = 'number'; from.placeholder = 'от'; from.min = f.min; from.max = f.max; from.step = f.step || 1;
+            const to = document.createElement('input');
+            to.type = 'number'; to.placeholder = 'до'; to.min = f.min; to.max = f.max; to.step = f.step || 1;
+            from.value = sectionExtra[f.param + '_from'] || '';
+            to.value = sectionExtra[f.param + '_to'] || '';
+            from.oninput = () => setExtra(f.param + '_from', from.value);
+            to.oninput = () => setExtra(f.param + '_to', to.value);
+            inp.appendChild(from); inp.appendChild(to);
+            wrap.appendChild(inp);
+            return wrap;
+        }
+
+        function renderSectionUI() {
+            const mainBox = document.getElementById('section-main-fields');
+            const listBox = document.getElementById('section-filter-list');
+            const acc = document.getElementById('acc-section');
+            if (mainBox) { mainBox.innerHTML = ''; if (mainBox.children && mainBox.children.length) mainBox.children.length = 0; }
+            if (listBox) { listBox.innerHTML = ''; if (listBox.children && listBox.children.length) listBox.children.length = 0; }
+            if (section === 'main') {
+                if (acc) acc.style.display = 'none';
+                return;
+            }
+            if (acc) acc.style.display = '';
+            const fields = sectionFilters[section] || [];
+            const mainParams = SECTION_MAIN[section] || [];
+            for (const param of mainParams) {
+                const f = fields.find(x => x.param === param);
+                if (!f) continue;
+                if (mainBox) mainBox.appendChild(f.type === 'range' ? sectionRange(f) : sectionRow(f, true));
+            }
+            for (const f of fields) {
+                if (mainParams.includes(f.param)) continue;
+                if (listBox) listBox.appendChild(f.type === 'range' ? sectionRange(f) : sectionRow(f, false));
+            }
+        }
+
         function setSection(sec) {
             section = (sec === 'auto' || sec === 'realty') ? sec : 'main';
             document.querySelectorAll('.section-tab').forEach(b => b.classList.toggle('on', b.dataset && b.dataset.sec === section));
             const catItem = document.getElementById('category-item');
             if (catItem) catItem.style.display = section === 'main' ? '' : 'none';
-            const box = document.getElementById('section-fields');
-            if (box) box.style.display = section === 'main' ? 'none' : '';
-            renderSectionFields();
+            const hintOpt = document.getElementById('hint-optional');
+            if (hintOpt) hintOpt.style.display = section === 'main' ? '' : 'none';
+            renderSectionUI();
+            updateFilterBadge();
             updateMainDisplay();
             saveDraft();
         }
 
-        function renderSectionFields() {
-            const box = document.getElementById('section-fields');
-            if (!box) return;
-            if (box.children && box.children.length) box.children.length = 0;
-            box.innerHTML = '';
-            if (section === 'main') return;
-            for (const f of (sectionFilters[section] || [])) {
-                const wrap = document.createElement('div');
-                wrap.className = 'sec-field';
-                const lab = document.createElement('div');
-                lab.className = 'sec-label';
-                lab.textContent = f.label;
-                wrap.appendChild(lab);
-                if (f.type === 'range') {
-                    const inp = document.createElement('div');
-                    inp.className = 'price-inputs';
-                    const from = document.createElement('input');
-                    from.type = 'number'; from.placeholder = 'от'; from.min = f.min; from.max = f.max; from.step = f.step || 1;
-                    const to = document.createElement('input');
-                    to.type = 'number'; to.placeholder = 'до'; to.min = f.min; to.max = f.max; to.step = f.step || 1;
-                    from.value = sectionExtra[f.param + '_from'] || '';
-                    to.value = sectionExtra[f.param + '_to'] || '';
-                    from.oninput = () => setExtra(f.param + '_from', from.value);
-                    to.oninput = () => setExtra(f.param + '_to', to.value);
-                    inp.appendChild(from); inp.appendChild(to);
-                    wrap.appendChild(inp);
-                } else if (f.type === 'multi') {
-                    const chips = document.createElement('div');
-                    chips.className = 'sec-chips';
-                    const cur = (sectionExtra[f.param] || '').split(',').filter(Boolean);
-                    for (const [val, text] of (f.values || [])) {
-                        const chip = document.createElement('button');
-                        chip.type = 'button';
-                        chip.className = 'sec-chip' + (cur.includes(val) ? ' on' : '');
-                        chip.textContent = text;
-                        chip.onclick = () => {
-                            let vals = (sectionExtra[f.param] || '').split(',').filter(Boolean);
-                            if (vals.includes(val)) vals = vals.filter(x => x !== val); else vals.push(val);
-                            setExtra(f.param, vals.join(','));
-                            chip.classList.toggle('on', vals.includes(val));
-                        };
-                        chips.appendChild(chip);
+        function drawSectionPicker(f) {
+            const container = document.getElementById('option-list');
+            container.innerHTML = '';
+            if (container.children && container.children.length) container.children.length = 0;
+            document.getElementById('option-title').innerText = f.label;
+            const isMulti = f.type === 'multi';
+            const cur = (sectionExtra[f.param] || '').split(',').filter(Boolean);
+            const addItem = (text, selected, onclick, cls) => {
+                const div = document.createElement('div');
+                div.className = 'list-item' + (selected ? ' selected' : '') + (cls ? ' ' + cls : '');
+                const left = document.createElement('span');
+                left.textContent = text;
+                const mark = document.createElement('span');
+                mark.className = 'check-mark-only';
+                mark.textContent = '✓';
+                div.appendChild(left);
+                div.appendChild(mark);
+                div.onclick = onclick;
+                container.appendChild(div);
+                return div;
+            };
+            addItem('Не важно', isMulti ? !cur.length : !sectionExtra[f.param], () => {
+                setExtra(f.param, '');
+                if (isMulti) { drawSectionPicker(f); renderSectionUI(); }
+                else { renderSectionUI(); showScreen(optionBackScreen); }
+            });
+            for (const [val, text] of (f.values || [])) {
+                const selected = isMulti ? cur.includes(val) : sectionExtra[f.param] === val;
+                addItem(text, selected, () => {
+                    if (isMulti) {
+                        let vals = (sectionExtra[f.param] || '').split(',').filter(Boolean);
+                        if (vals.includes(val)) vals = vals.filter(x => x !== val); else vals.push(val);
+                        setExtra(f.param, vals.join(','));
+                        drawSectionPicker(f);
+                        renderSectionUI();
+                    } else {
+                        setExtra(f.param, val);
+                        renderSectionUI();
+                        showScreen(optionBackScreen);
                     }
-                    wrap.appendChild(chips);
-                } else {
-                    const sel = document.createElement('select');
-                    sel.className = 'sec-select';
-                    const empty = document.createElement('option');
-                    empty.value = ''; empty.textContent = '— не важно —';
-                    sel.appendChild(empty);
-                    for (const [val, text] of (f.values || [])) {
-                        const o = document.createElement('option');
-                        o.value = val; o.textContent = text;
-                        sel.appendChild(o);
-                    }
-                    if (sectionExtra[f.param]) sel.value = sectionExtra[f.param];
-                    sel.onchange = () => setExtra(f.param, sel.value);
-                    wrap.appendChild(sel);
-                }
-                box.appendChild(wrap);
+                });
             }
+            if (isMulti) {
+                addItem('✓ Готово', false, () => {
+                    renderSectionUI();
+                    showScreen(optionBackScreen);
+                }, 'picker-done');
+            }
+        }
+
+        function openSectionPicker(param, back) {
+            const f = (sectionFilters[section] || []).find(x => x.param === param);
+            if (!f) return;
+            optionBackScreen = back || 'filters-screen';
+            drawSectionPicker(f);
+            showScreen('option-screen');
         }
 
         function buildSectionExtra() {
@@ -638,8 +737,14 @@
             const scanBtn = document.getElementById('scan-btn');
             const catBtn = document.getElementById('cat-btn');
             const hasCategory = selectedCategory && selectedCategory.id !== 'all';
+            const isSection = section !== 'main';
+            const hasSectionChoice = isSection && (!!queryText || Object.keys(sectionExtra).length > 0);
 
-            if (!hasCategory && !queryText && section === 'main') {
+            if (isSection) {
+                // Пустой раздел — как пустая главная: кнопки ждут выбора
+                displayCat.innerText = hasCategory ? `📦 ${selectedCategory.name}` : "📦 Все категории";
+                saveBtn.disabled = !hasSectionChoice;
+            } else if (!hasCategory && !queryText) {
                 displayCat.innerText = "📦 Выбрать категорию";
                 saveBtn.disabled = true;
             } else {
@@ -648,9 +753,9 @@
             }
 
             // анализ по запросу требует текста, анализ категории — выбранной категории;
-            // в разделах Авто/Недвижимость категория задаётся полем extra
-            if (scanBtn) scanBtn.disabled = section === 'main' ? !queryText : false;
-            if (catBtn) catBtn.disabled = section === 'main' ? !hasCategory : false;
+            // в разделах Авто/Недвижимость нужно выбрать хотя бы один фильтр
+            if (scanBtn) scanBtn.disabled = isSection ? !hasSectionChoice : !queryText;
+            if (catBtn) catBtn.disabled = isSection ? !hasSectionChoice : !hasCategory;
 
             const displayLoc = document.getElementById('display-location');
             if (!isLocSelected) {
@@ -714,6 +819,7 @@
             if (filterState.condition) count++;
             if (filterState.seller) count++;
             if (filterState.sort !== 'lst.d') count++;
+            if (section !== 'main') count += Object.keys(sectionExtra).length;
 
             const badge = document.getElementById('filter-badge');
             if (count > 0) {
@@ -737,6 +843,7 @@
         }
 
         function openFilterOption(type) {
+            optionBackScreen = 'filters-screen';
             currentOptionType = type;
             showScreen('option-screen');
             const container = document.getElementById('option-list');
@@ -785,6 +892,7 @@
 
         function applyFilters() {
             updateFilterTexts();
+            renderSectionUI();
             syncDescriptionsVisibility();
             showScreen('main-screen');
         }
@@ -1237,6 +1345,7 @@
             document.querySelectorAll('.filter-toggle').forEach(el => el.classList.remove('selected'));
             updateFilterBadge();
             updateFilterTexts();
+            renderSectionUI();
             localStorage.removeItem('kufar_draft');
             updateMainDisplay();
             showScreen('main-screen');
