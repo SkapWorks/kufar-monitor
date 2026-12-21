@@ -9,9 +9,9 @@
 - Анализ считается по объявлениям на балансе, мониторинг входит в пакет.
 - Вёрстка и JSON-справочники (`categories.json`, `filters_auto.json`,
   `filters_re.json`, `regions.json`), без серверной части и без ключей.
+  Приложение работает внутри Telegram: открывается кнопкой бота [@kufar_analyzer_bot](https://t.me/kufar_analyzer_bot).
 
 Скриншот интерфейса — в кейсе сервиса: [kufarby-analytics](https://github.com/SkapWorks/kufarby-analytics).
 Демо отчёта: https://skapworks.github.io/kufarby-analytics-demo/
 
-Пет-проект и коммерческий продукт одновременно: не платформа, без SLA,
-поддержка best-effort. Данные принадлежат Kufar.by.
+Небольшой сервис без SLA, поддержка best-effort. Данные принадлежат Kufar.by.
