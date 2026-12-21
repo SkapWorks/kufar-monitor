@@ -8,7 +8,7 @@
 - Анализ считается по объявлениям на балансе, мониторинг входит в пакет.
 - Вёрстка и два JSON-словаря, без серверной части и без ключей.
 
-Скриншот интерфейса — в кейсе сервиса: [marketplace-analytics](https://github.com/SkapWorks/marketplace-analytics).
+Скриншот интерфейса — в кейсе сервиса: [kufarby-analytics](https://github.com/SkapWorks/kufarby-analytics).
 
 Пет-проект и коммерческий продукт одновременно: не платформа, без SLA,
 поддержка best-effort. Данные принадлежат Kufar.by.
