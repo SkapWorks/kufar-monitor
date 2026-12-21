@@ -54,6 +54,8 @@ def test_price_fields_are_numbers_in_payload(js):
 
 def test_categories_match_bot_copy(categories, bot_handlers):
     """Справочники аппа и бота — один источник. Слаги сравниваем по id."""
+    if not BOT_DIR:
+        pytest.skip("контракт с ботом: укажи KUFAR_BOT_DIR")
     path = BOT_DIR / "categories.json"
     if not path.exists():
         pytest.skip("нет categories.json в боте")
@@ -67,6 +69,8 @@ def test_categories_match_bot_copy(categories, bot_handlers):
 
 
 def test_regions_match_bot_copy(regions):
+    if not BOT_DIR:
+        pytest.skip("контракт с ботом: укажи KUFAR_BOT_DIR")
     path = BOT_DIR / "regions.json"
     if not path.exists():
         pytest.skip("нет regions.json в боте")
