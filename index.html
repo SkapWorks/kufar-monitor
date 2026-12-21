@@ -563,6 +563,15 @@
             } else {
                 restoreDraft();
             }
+            // Ссылка из отчёта бота: «Следить за запросом» — поле поиска
+            // сразу заполнено, остаётся нажать «Мониторить».
+            const queryParam = urlParams.get('query');
+            if (queryParam) {
+                const qi = document.getElementById('query');
+                if (qi) qi.value = queryParam.slice(0, 120);
+                try { saveDraft(); } catch (e) {}
+                try { updateMainDisplay(); } catch (e) {}
+            }
         }
 
         function showScreen(id) {
