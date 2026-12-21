@@ -4,6 +4,7 @@
 разметка и скрипт разбираются как текст. Никакой сети и DOM.
 """
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -12,7 +13,8 @@ import subprocess
 import pytest
 
 WEB_DIR = pathlib.Path(__file__).resolve().parents[1]
-BOT_DIR = WEB_DIR.parent / "kufar_bot_dev"   # контракт проверяем с рабочей копией
+_BOT_ENV = os.environ.get("KUFAR_BOT_DIR", "").strip()
+BOT_DIR = pathlib.Path(_BOT_ENV) if _BOT_ENV else None
 TESTS_DIR = pathlib.Path(__file__).resolve().parent
 HARNESS = TESTS_DIR / "webapp_harness.js"
 
@@ -49,9 +51,9 @@ def sent_payload_keys(js):
 
 @pytest.fixture(scope="session")
 def bot_handlers():
-    path = BOT_DIR / "handlers.py"
-    if not path.exists():
-        pytest.skip("рядом нет kufar_bot_dev — контракт с ботом не проверить")
+    path = (BOT_DIR / "handlers.py") if BOT_DIR else None
+    if not path or not path.exists():
+        pytest.skip("контракт с ботом: укажи KUFAR_BOT_DIR")
     return path.read_text(encoding="utf-8")
 
 

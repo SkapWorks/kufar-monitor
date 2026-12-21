@@ -203,7 +203,7 @@
                 <button id="scan-btn" class="save-btn alt" onclick="sendData('scan_query')" disabled>🔍 Анализировать запрос</button>
                 <button id="cat-btn" class="save-btn alt" onclick="sendData('scan_category')" disabled>📊 Анализировать категорию</button>
             </div>
-            <!-- Ветка scan_query/scan_category в handlers.py строит адрес из тех же полей payload (регион, цена, флаги) — анализ идёт по выбранным фильтрам. -->
+            <!-- Адрес анализа строится из тех же полей payload (регион, цена, флаги) — анализ идёт по выбранным фильтрам. -->
             <div id="analysis-note" style="font-size:12px; color:var(--hint); margin-top:8px; text-align:center;">
                 ℹ️ Анализ идёт по выбранным в форме фильтрам и региону
             </div>
